@@ -45,3 +45,40 @@ the function to a plan and runtime that allows a longer execution limit.
 - 20 messages per hour per IP address
 - 2000 characters per message
 - 60 second upstream abort
+
+## 5. Sales v1
+
+Celeste is the CTS sales agent, not just a chat assistant. On every turn the
+function sends the Base44 agent a short sales playbook with the visitor
+message: qualify in at most 2-3 questions (primary problem, cloud provider
+and approximate monthly spend if relevant, urgency / timeline), recommend
+ONE specific engagement at its exact listed price, ask for full name,
+company, business email and phone one at a time, and close by booking a
+consultation. Prices Celeste may quote: Local IT Health Check $500,
+Infrastructure Quick Scan $1,500, Cloud Cost Optimization Sprint $2,000,
+fractional technical program management $7,500/month, solutions architecture
+from $15,000, infrastructure migration planning from $18,000. Celeste never
+invents other prices and never asks for card details in chat.
+
+When full name and business email are known, the agent ends its reply with
+a hidden lead block, which the visitor never sees:
+
+`<!-- LEAD {"fullName":"...","company":"...","businessEmail":"...","phone":"...","primaryProblem":"...","urgency":"...","cloudProvider":"...","approximateCloudSpend":"...","desiredOutcome":"...","serviceInterest":"...","qualificationStatus":"qualified|unqualified|unknown"} -->`
+
+The function parses that block out of the Base44 reply, strips it, and
+submits it server-side to the hidden Netlify Form `celeste-lead` in
+`index.html` (POST urlencoded to `https://celestechsolutions.com/` with
+`form-name=celeste-lead` and all fields above, plus
+`conversationSummary` = visitor message + a short reply excerpt,
+`assignedSpecialist` = Christos Parham, and `followUpConsent` = yes when
+the visitor gave contact details in chat). The submission is best-effort
+only: if it fails, the function still returns the clean reply with HTTP 200
+and logs only that the lead submission failed, never PII or the API key.
+Leads land in Netlify Forms, where Christos follows up.
+
+Limits in v1: there is no live Calendly (do not link one) and no card
+payments in chat. Booking is via the site contact section (#contact), email
+cparham@celestechsolutions.com, or phone 904-640-1193, and selling is lead
+capture plus invoice follow-up by Christos. The widget quick replies are
+`Cloud Cost Optimization`, `Infrastructure Quick Scan ($1,500)`, and
+`Book a consultation`, which sends a message asking how to book a call.

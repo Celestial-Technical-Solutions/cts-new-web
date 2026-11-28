@@ -10,9 +10,9 @@ if (window.self === window.top && !document.querySelector('link[rel="stylesheet"
 const STORAGE_KEY = 'cts-celeste-chat-v1';
 const GREETING = "Hi, I'm Celeste from Celestial Technical Solutions. I can help you scope an infrastructure assessment or cloud cost review. What are you trying to solve?";
 const QUICK_REPLIES = [
-    'Infrastructure Quick Scan ($1,500)',
     'Cloud Cost Optimization',
-    'Talk to a human'
+    'Infrastructure Quick Scan ($1,500)',
+    'Book a consultation'
 ];
 
 function element(tag, className, text) {
@@ -247,7 +247,13 @@ function installCeleste() {
     });
     quickReplies.addEventListener('click', event => {
         const chip = event.target.closest('button');
-        if (chip) sendMessage(chip.textContent || '');
+        if (!chip) return;
+        const text = chip.textContent || '';
+        if (text === 'Book a consultation') {
+            sendMessage("I'd like to book a consultation call. How do I book one?");
+            return;
+        }
+        sendMessage(text);
     });
     document.addEventListener('keydown', event => {
         if (panel.hidden) return;
