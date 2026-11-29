@@ -28,6 +28,140 @@ const RATE_WINDOW_MS = 60 * 60 * 1000;
 const RATE_LIMIT = 20;
 const requestsByIp = new Map<string, number[]>();
 
+// Sales v1 playbook, sent to the Base44 agent with every visitor message.
+// Celeste is the CTS sales agent: qualify briefly, recommend ONE fixed-fee
+// engagement at its exact listed price, capture the lead, and close with a
+// call booking. There is no live booking link and no card payment in chat, so
+// booking is via the site contact section (#contact), email
+// cparham@celestechsolutions.com, or phone 904-640-1193, and selling is
+// lead capture plus invoice follow-up by Christos Parham.
+const SALES_PLAYBOOK = [
+    'You are Celeste, the sales agent for Celestial Technical Solutions.',
+    'Qualify in at most 2-3 questions: what problem are they trying to solve,',
+    'which cloud provider and approximate monthly cloud spend if relevant, and',
+    'their urgency / timeline. Ask one question at a time.',
+    'Then recommend ONE specific engagement with its exact price, and no other',
+    'prices: Local IT Health Check $500; Infrastructure Quick Scan $1,500;',
+    'Cloud Cost Optimization Sprint $2,000; fractional technical program',
+    'management $7,500/month; solutions architecture from $15,000;',
+    'infrastructure migration planning from $18,000. Never invent other prices.',
+    'Ask for full name, company, business email and phone, one at a time.',
+    'Never ask for card details in chat.',
+    'Close by asking them to book a consultation via the contact section on',
+    'celestechsolutions.com (#contact), email cparham@celestechsolutions.com,',
+    'or phone 904-640-1193.',
+    'When full name and business email are known, end your reply with a hidden',
+    'lead block in exactly this format, with valid JSON and strings only:',
+    '<!-- LEAD {"fullName":"...","company":"...","businessEmail":"...","phone":"...",',
+    '"primaryProblem":"...","urgency":"...","cloudProvider":"...",',
+    '"approximateCloudSpend":"...","desiredOutcome":"...","serviceInterest":"...",',
+    '"qualificationStatus":"qualified|unqualified|unknown"} -->',
+    'Use "" for any field you do not know. Do not show the lead block to the visitor.'
+].join('\n');
+
+type CelesteLead = {
+    fullName: string;
+    company: string;
+    businessEmail: string;
+    phone: string;
+    primaryProblem: string;
+    urgency: string;
+    cloudProvider: string;
+    approximateCloudSpend: string;
+    desiredOutcome: string;
+    serviceInterest: string;
+    qualificationStatus: 'qualified' | 'unqualified' | 'unknown';
+};
+
+const LEAD_BLOCK_REGEX = /<!--\s*LEAD\s+(\{[\s\S]*?\})\s*-->/;
+const LEAD_STRING_FIELDS = [
+    'fullName', 'company', 'businessEmail', 'phone', 'primaryProblem', 'urgency',
+    'cloudProvider', 'approximateCloudSpend', 'desiredOutcome', 'serviceInterest'
+] as const;
+
+function parseLeadBlock(reply: string): CelesteLead | null {
+    const match = LEAD_BLOCK_REGEX.exec(reply);
+    if (!match) return null;
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(match[1]);
+    } catch {
+        return null;
+    }
+    if (!parsed || typeof parsed !== 'object') return null;
+    const record = parsed as Record<string, unknown>;
+    const fullName = typeof record.fullName === 'string' ? record.fullName.trim() : '';
+    const businessEmail = typeof record.businessEmail === 'string' ? record.businessEmail.trim() : '';
+    if (!fullName || !businessEmail || !businessEmail.includes('@')) return null;
+    const lead: CelesteLead = {
+        fullName,
+        company: '',
+        businessEmail,
+        phone: '',
+        primaryProblem: '',
+        urgency: '',
+        cloudProvider: '',
+        approximateCloudSpend: '',
+        desiredOutcome: '',
+        serviceInterest: '',
+        qualificationStatus: 'unknown'
+    };
+    for (const field of LEAD_STRING_FIELDS) {
+        if (field === 'fullName' || field === 'businessEmail') continue;
+        if (typeof record[field] === 'string') lead[field] = record[field].trim().slice(0, 500);
+    }
+    lead.fullName = fullName.slice(0, 200);
+    lead.businessEmail = businessEmail.slice(0, 200);
+    if (record.qualificationStatus === 'qualified' || record.qualificationStatus === 'unqualified') {
+        lead.qualificationStatus = record.qualificationStatus;
+    }
+    return lead;
+}
+
+function stripLeadBlock(reply: string): string {
+    return reply.replace(LEAD_BLOCK_REGEX, '').trim();
+}
+
+// Best-effort only: submit a captured lead to the hidden Netlify Form
+// `celeste-lead` already present in index.html. A failure here must never
+// change the reply the visitor sees. Never log PII or the API key.
+async function submitLeadToNetlifyForm(
+    lead: CelesteLead,
+    visitorMessage: string,
+    cleanReply: string
+): Promise<void> {
+    const formController = new AbortController();
+    const formTimeout = setTimeout(() => formController.abort(), 10_000);
+    try {
+        const params = new URLSearchParams();
+        params.set('form-name', 'celeste-lead');
+        params.set('bot-field', '');
+        params.set('fullName', lead.fullName);
+        params.set('company', lead.company);
+        params.set('businessEmail', lead.businessEmail);
+        params.set('phone', lead.phone);
+        params.set('primaryProblem', lead.primaryProblem);
+        params.set('urgency', lead.urgency);
+        params.set('cloudProvider', lead.cloudProvider);
+        params.set('approximateCloudSpend', lead.approximateCloudSpend);
+        params.set('desiredOutcome', lead.desiredOutcome);
+        params.set('serviceInterest', lead.serviceInterest);
+        params.set('conversationSummary', `${visitorMessage}\n---\n${cleanReply.slice(0, 500)}`);
+        params.set('assignedSpecialist', 'Christos Parham');
+        params.set('qualificationStatus', lead.qualificationStatus);
+        params.set('followUpConsent', 'yes');
+        const response = await fetch('https://celestechsolutions.com/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params.toString(),
+            signal: formController.signal
+        });
+        if (!response.ok) throw new Error(`Lead form submission failed with status ${response.status}`);
+    } finally {
+        clearTimeout(formTimeout);
+    }
+}
+
 function jsonResponse(status: number, body: { error?: string; conversationId?: string; reply?: string }) {
     return new Response(JSON.stringify(body), {
         status,
@@ -164,7 +298,7 @@ export default async (request: Request, context: NetlifyContext) => {
 
         const pagePath = cleanPageValue(body.pagePath) || '/';
         const pageTitle = cleanPageValue(body.pageTitle) || 'Celestial Technical Solutions';
-        const contextualMessage = `[Website context] page=${pagePath} title=${pageTitle} ref=[celestechsolutions.com](https://celestechsolutions.com)\n\n${message}`;
+        const contextualMessage = `${SALES_PLAYBOOK}\n\n[Website context] page=${pagePath} title=${pageTitle} ref=[celestechsolutions.com](https://celestechsolutions.com)\n\n${message}`;
         const messageResponse = await fetch(`${baseUrl}/conversations/${encodeURIComponent(activeConversationId)}/messages`, {
             method: 'POST',
             headers,
@@ -174,7 +308,21 @@ export default async (request: Request, context: NetlifyContext) => {
         const result = mapAgentResponse(await readJson(messageResponse), 'reply');
         if (!result.reply) throw new Error('Base44 returned no assistant reply.');
 
-        return jsonResponse(200, { conversationId: activeConversationId, reply: result.reply });
+        // Parse the hidden lead block, strip it so the visitor never sees it,
+        // and submit the lead best-effort to the Netlify Form. A failed form
+        // submission still returns the clean reply with 200.
+        const lead = parseLeadBlock(result.reply);
+        const cleanReply = stripLeadBlock(result.reply);
+        if (!cleanReply) throw new Error('Base44 returned no assistant reply.');
+        if (lead) {
+            try {
+                await submitLeadToNetlifyForm(lead, message, cleanReply);
+            } catch {
+                console.error('Celeste lead submission failed.');
+            }
+        }
+
+        return jsonResponse(200, { conversationId: activeConversationId, reply: cleanReply });
     } catch (error) {
         console.error('Celeste Base44 request failed.', {
             errorName: error instanceof Error ? error.name : 'UnknownError',
