@@ -76,6 +76,17 @@ only: if it fails, the function still returns the clean reply with HTTP 200
 and logs only that the lead submission failed, never PII or the API key.
 Leads land in Netlify Forms, where Christos follows up.
 
+A lead is submitted at most once per conversation. Once the visitor has given
+a name and business email, the agent keeps ending later replies with the same
+lead block, so the function remembers which conversations it has already
+submitted and only strips the block on the turns after that. Two guards keep
+it to one submission: a per-instance in-memory map with a 24 hour expiry, and
+a `leadCaptured` flag the widget stores with the conversation and sends back
+with each later message, which survives cold starts and other instances.
+"New chat" starts a fresh conversation, so a new lead can be submitted then.
+The first successful submission wins: details the visitor adds later (phone,
+cloud spend) are not appended to the original lead.
+
 Limits in v1: there is no live Calendly (do not link one) and no card
 payments in chat. Booking is via the site contact section (#contact), email
 cparham@celestechsolutions.com, or phone 904-640-1193, and selling is lead
