@@ -3,6 +3,9 @@ type CelesteRequest = {
     conversationId?: string;
     pagePath?: string;
     pageTitle?: string;
+    // Set by the widget once this conversation's lead has already been submitted,
+    // so later turns in the same chat do not create duplicate form submissions.
+    leadCaptured?: boolean;
 };
 
 type AgentResponseKind = 'conversation' | 'reply';
@@ -27,6 +30,39 @@ const MAX_PAGE_VALUE_LENGTH = 300;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 const RATE_LIMIT = 20;
 const requestsByIp = new Map<string, number[]>();
+
+// A lead is submitted to the Netlify Form at most once per conversation. After
+// the visitor gives a name and business email, the agent keeps ending every
+// later reply with the same lead block, and each of those would otherwise be a
+// duplicate submission. Two guards:
+//   1. this per-instance map, so a warm function instance never resubmits a
+//      conversation it has already captured, and
+//   2. the `leadCaptured` flag the widget stores with the conversation and sends
+//      back on every later message, which survives cold starts and other instances.
+// The first successful submission wins: later turns still have their lead block
+// stripped, they just do not resubmit it.
+const LEAD_CAPTURE_TTL_MS = 24 * 60 * 60 * 1000;
+const leadCapturesByConversation = new Map<string, number>();
+
+function hasCapturedLead(conversationId: string) {
+    const capturedAt = leadCapturesByConversation.get(conversationId);
+    if (!capturedAt) return false;
+    if (Date.now() - capturedAt >= LEAD_CAPTURE_TTL_MS) {
+        leadCapturesByConversation.delete(conversationId);
+        return false;
+    }
+    return true;
+}
+
+function markLeadCaptured(conversationId: string) {
+    const now = Date.now();
+    leadCapturesByConversation.set(conversationId, now);
+    if (leadCapturesByConversation.size > 5000) {
+        for (const [key, capturedAt] of leadCapturesByConversation) {
+            if (now - capturedAt >= LEAD_CAPTURE_TTL_MS) leadCapturesByConversation.delete(key);
+        }
+    }
+}
 
 // Sales v1 playbook, sent to the Base44 agent with every visitor message.
 // Celeste is the CTS sales agent: qualify briefly, recommend ONE fixed-fee
@@ -162,7 +198,7 @@ async function submitLeadToNetlifyForm(
     }
 }
 
-function jsonResponse(status: number, body: { error?: string; conversationId?: string; reply?: string }) {
+function jsonResponse(status: number, body: { error?: string; conversationId?: string; reply?: string; leadCaptured?: boolean }) {
     return new Response(JSON.stringify(body), {
         status,
         headers: {
@@ -260,6 +296,7 @@ export default async (request: Request, context: NetlifyContext) => {
 
     const message = typeof body?.message === 'string' ? body.message.trim() : '';
     const conversationId = typeof body?.conversationId === 'string' ? body.conversationId.trim() : '';
+    const leadCapturedByVisitor = body?.leadCaptured === true;
     if (!message || message.length > MAX_MESSAGE_LENGTH || conversationId.length > 200) {
         return jsonResponse(400, { error: 'Please send a valid message.' });
     }
@@ -314,15 +351,21 @@ export default async (request: Request, context: NetlifyContext) => {
         const lead = parseLeadBlock(result.reply);
         const cleanReply = stripLeadBlock(result.reply);
         if (!cleanReply) throw new Error('Base44 returned no assistant reply.');
-        if (lead) {
+        // Once this conversation's lead is captured, later turns only have the
+        // lead block stripped. The flag comes back to the widget so it can stop
+        // asking for resubmission.
+        let leadCaptured = leadCapturedByVisitor || hasCapturedLead(activeConversationId);
+        if (lead && !leadCaptured) {
             try {
                 await submitLeadToNetlifyForm(lead, message, cleanReply);
+                markLeadCaptured(activeConversationId);
+                leadCaptured = true;
             } catch {
                 console.error('Celeste lead submission failed.');
             }
         }
 
-        return jsonResponse(200, { conversationId: activeConversationId, reply: cleanReply });
+        return jsonResponse(200, { conversationId: activeConversationId, reply: cleanReply, leadCaptured });
     } catch (error) {
         console.error('Celeste Base44 request failed.', {
             errorName: error instanceof Error ? error.name : 'UnknownError',

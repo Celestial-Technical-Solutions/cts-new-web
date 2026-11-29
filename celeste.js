@@ -25,15 +25,16 @@ function element(tag, className, text) {
 function readSession() {
     try {
         const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
-        if (!saved || !Array.isArray(saved.messages)) return { conversationId: null, messages: [] };
+        if (!saved || !Array.isArray(saved.messages)) return { conversationId: null, leadCaptured: false, messages: [] };
         return {
             conversationId: typeof saved.conversationId === 'string' ? saved.conversationId : null,
+            leadCaptured: saved.leadCaptured === true,
             messages: saved.messages.filter(message =>
                 message && ['assistant', 'user'].includes(message.role) && typeof message.content === 'string'
             ).slice(-100)
         };
     } catch {
-        return { conversationId: null, messages: [] };
+        return { conversationId: null, leadCaptured: false, messages: [] };
     }
 }
 
@@ -109,6 +110,7 @@ function installCeleste() {
 
     const session = readSession();
     let conversationId = session.conversationId;
+    let leadCaptured = session.leadCaptured;
     let messages = session.messages;
     let pending = false;
 
@@ -118,7 +120,7 @@ function installCeleste() {
 
     function persist() {
         try {
-            sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ conversationId, messages: messages.slice(-100) }));
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ conversationId, leadCaptured, messages: messages.slice(-100) }));
         } catch {
             // The chat remains usable when browser storage is unavailable.
         }
@@ -155,6 +157,7 @@ function installCeleste() {
     function resetChat() {
         if (pending) return;
         conversationId = null;
+        leadCaptured = false;
         messages = [];
         try {
             sessionStorage.removeItem(STORAGE_KEY);
@@ -206,9 +209,11 @@ function installCeleste() {
                 message,
                 conversationId,
                 pagePath: window.location.pathname,
-                pageTitle: document.title
+                pageTitle: document.title,
+                leadCaptured
             });
             conversationId = result.conversationId;
+            leadCaptured = leadCaptured || result.leadCaptured === true;
             messages.push({ role: 'assistant', content: result.reply });
             persist();
             typing.remove();
