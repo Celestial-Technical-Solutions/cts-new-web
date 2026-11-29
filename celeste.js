@@ -12,6 +12,7 @@ const GREETING = "Hi, I'm Celeste from Celestial Technical Solutions. I can help
 const QUICK_REPLIES = [
     'Cloud Cost Optimization',
     'Infrastructure Quick Scan ($1,500)',
+    'CMMC readiness',
     'Book a consultation'
 ];
 
