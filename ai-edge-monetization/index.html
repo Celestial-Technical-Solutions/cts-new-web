@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description"
+        content="AI edge monetization and content protection from Celestial Technical Solutions: detect AI crawlers at the edge, charge agents per request, and keep human access free — built on AWS CloudFront and WAF Bot Control. Serving Jacksonville, FL and businesses across the US.">
+    <title>AI Edge Monetization &amp; Content Protection | Turn AI Traffic Into Revenue</title>
+    <link rel="canonical" href="https://celestechsolutions.com/ai-edge-monetization/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Celestial Technical Solutions">
+    <meta property="og:title" content="AI Edge Monetization &amp; Content Protection | Turn AI Traffic Into Revenue">
+    <meta property="og:description" content="AI edge monetization and content protection from Celestial Technical Solutions: detect AI crawlers at the edge, charge agents per request, and keep human access free.">
+    <meta property="og:url" content="https://celestechsolutions.com/ai-edge-monetization/">
+    <meta property="og:image" content="https://celestechsolutions.com/images/cts-social-preview.jpg">
+    <meta property="og:image:secure_url" content="https://celestechsolutions.com/images/cts-social-preview.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="AI Edge Monetization &amp; Content Protection | Turn AI Traffic Into Revenue">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="AI Edge Monetization &amp; Content Protection | Turn AI Traffic Into Revenue">
+    <meta name="twitter:description" content="AI edge monetization and content protection from Celestial Technical Solutions: detect AI crawlers at the edge, charge agents per request, and keep human access free.">
+    <meta name="twitter:image" content="https://celestechsolutions.com/images/cts-social-preview.jpg">
+    <meta name="twitter:creator" content="@celestechsolutions">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="/celeste.css">
+    <style>
+        body {
+            background: #090909;
+            color: #f5f1d7;
+        }
+
+        .service-page {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 32px 4% 90px;
+        }
+
+        .service-hero {
+            padding: 24px 0 28px;
+            border-bottom: 1px solid #2d2d2d;
+        }
+
+        .breadcrumbs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            color: #d8c690;
+            font-size: 12px;
+            margin-bottom: 18px;
+        }
+
+        .breadcrumbs a {
+            color: #f6d874;
+        }
+
+        .eyebrow {
+            color: #fff;
+            letter-spacing: .12em;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .service-hero h1 {
+            font-size: clamp(2.2rem, 4vw, 4rem);
+            line-height: 1.02;
+            margin: 12px 0 18px;
+            color: #fff;
+        }
+
+        .service-hero p {
+            max-width: 820px;
+            font-size: 1.06rem;
+            color: #d9d3b3;
+        }
+
+        .service-grid {
+            display: grid;
+            grid-template-columns: 1.5fr .8fr;
+            gap: 30px;
+            margin-top: 28px;
+        }
+
+        .content-col {
+            display: grid;
+            gap: 28px;
+        }
+
+        .content-card,
+        .info-card,
+        .faq-item {
+            background: linear-gradient(145deg, #121212, #1f1f1f);
+            border: 1px solid #2f2f2f;
+            border-radius: 12px;
+            padding: 24px 22px;
+        }
+
+        h2 {
+            font-size: clamp(1.5rem, 2vw, 2.3rem);
+            color: #fff;
+            margin: 0 0 12px;
+        }
+
+        p,
+        li {
+            color: #e8e0bf;
+            line-height: 1.7;
+            font-size: 1rem;
+        }
+
+        ul {
+            padding-left: 1.2rem;
+            margin: 0;
+        }
+
+        .info-card h3 {
+            font-size: 1rem;
+            color: #f9d768;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            margin-bottom: 10px;
+        }
+
+        .cta-box {
+            background: #be9e44;
+            color: #111;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 12px;
+        }
+
+        .cta-box h3 {
+            margin: 0 0 10px;
+            color: #111;
+        }
+
+        .cta-box p {
+            color: #111;
+            margin: 0 0 14px;
+        }
+
+        .btn {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 42px;
+            padding: 10px 22px;
+            border-radius: 5px;
+            font-weight: 800;
+            font-size: 13px;
+        }
+
+        .btn-gold {
+            background: #be9e44;
+            color: #000;
+            border: 1px solid #be9e44;
+        }
+
+        .btn-outline {
+            border: 1px solid #be9e44;
+            color: #be9e44;
+        }
+
+        .service-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .service-links a {
+            color: #f6d874;
+        }
+
+        .faq-item h3 {
+            font-size: 1.05rem;
+            color: #fff;
+            margin: 0 0 8px;
+        }
+
+        .calc-field {
+            margin-bottom: 14px;
+        }
+
+        .calc-field label {
+            display: block;
+            font-size: .92rem;
+            color: #d9d3b3;
+            margin-bottom: 6px;
+        }
+
+        .calc-field input {
+            width: 100%;
+            box-sizing: border-box;
+            background: #1f1f1f;
+            border: 1px solid #3a3a3a;
+            border-radius: 6px;
+            color: #f5f1d7;
+            font-size: 1rem;
+            padding: 10px 12px;
+        }
+
+        .calc-results {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .calc-result {
+            background: #1f1f1f;
+            border: 1px solid #2f2f2f;
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        .calc-result .calc-label {
+            font-size: .82rem;
+            color: #d8c690;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        .calc-result .calc-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fff;
+            margin-top: 4px;
+        }
+
+        .calc-note {
+            font-size: .88rem;
+            color: #b8b294;
+            margin-top: 14px;
+        }
+
+        @media (max-width: 860px) {
+            .service-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="site-header">
+        <a class="brand" href="../index.html" aria-label="Celestial Technical Solutions Home">
+            <img src="../assets/Gold Logo Transparent with Words.svg" alt="Celestial Technical Solutions logo"
+                class="brand-logo">
+        </a>
+        <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+        <nav class="nav">
+            <a href="../index.html#home">Home</a>
+            <a href="../index.html#services">Services</a>
+            <a href="../index.html#about">About</a>
+            <a href="../index.html#why-cts">Why CTS</a>
+            <a href="../index.html#contact">Contact</a>
+        </nav>
+        <a class="btn btn-gold header-cta" href="../index.html#contact">Get Started</a>
+    </header>
+
+    <main class="service-page">
+        <section class="service-hero">
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="../index.html">Home</a>
+                <span>›</span>
+                <span>AI Edge Monetization &amp; Content Protection</span>
+            </nav>
+            <p class="eyebrow">AI Edge Monetization &amp; Content Protection</p>
+            <h1>AI Edge Monetization &amp; Content Protection</h1>
+            <p>Artificial intelligence is changing how digital content is discovered and consumed — and AI agents are
+                collecting valuable content without paying for it. Celestial Technical Solutions helps content owners
+                take control: detect AI crawlers at the edge, charge them per request, and keep human visitors free.
+                We serve businesses across the United States, including Jacksonville, FL.</p>
+        </section>
+
+        <div class="service-grid">
+            <div class="content-col">
+                <article class="content-card">
+                    <h2>Service Overview</h2>
+                    <p>AI agents continuously collect valuable information from websites — articles, research,
+                        documentation, product data, and more — and most content owners receive nothing for it. AI
+                        edge monetization turns that traffic into a potential revenue stream: instead of blocking AI
+                        crawlers or giving them unrestricted access, CTS helps you detect them at the edge, charge
+                        them per request, and keep human visitors free.</p>
+                    <p>Celestial Technical Solutions designs and implements the AWS architecture behind it — Amazon
+                        CloudFront and AWS WAF Bot Control to identify AI crawlers, automated micropayments to settle
+                        access, and AI-optimized content delivery — for publishers and any business whose content has
+                        value.</p>
+                </article>
+
+                <article class="content-card">
+                    <h2>Business Problem</h2>
+                    <p>Every day, AI agents and automated crawlers read articles, research, documentation, product
+                        data, and other proprietary content — and use it to answer questions, train models, and build
+                        products. The content owner pays the hosting and creation costs and gets nothing back.</p>
+                    <p>Blocking crawlers outright is a blunt response: it can cut off discovery and the traffic that
+                        comes with it. Leaving access open hands valuable intellectual property away for free. Content
+                        owners need a third option — controlled, paid access for machines, with humans unaffected.</p>
+                </article>
+
+                <article class="content-card">
+                    <h2>How It Works</h2>
+                    <p>The approach is built on AWS edge services. Amazon CloudFront receives every request, and AWS
+                        WAF Bot Control identifies AI crawlers from a catalog of more than 650 bot and agent types.
+                        Human visitors pass through free, exactly as before.</p>
+                    <p>When an AI agent requests content, the edge returns an HTTP 402 response carrying the price
+                        for that content. Agents that choose to pay authorize payment through the x402 protocol —
+                        settled in USDC, or as fiat through Stripe — and resubmit the request with proof of payment.
+                        The edge verifies it and serves the content. Agents that decline to pay do not receive the
+                        content, so revenue depends on agents choosing to pay for access.</p>
+                    <p>Behind the edge, a generative engine optimization pipeline restructures pages into AI-optimized
+                        content, and a Content-as-API aligned with the IAB Content Monetization Protocol makes licensed
+                        content available to external marketplaces. Licensing terms are published in machine-readable
+                        form (Really Simple Licensing) through robots.txt and response headers.</p>
+                </article>
+
+                <article class="content-card">
+                    <h2>Capabilities</h2>
+                    <ul>
+                        <li>AI crawler detection and bot traffic identification at the edge</li>
+                        <li>Automated micropayment integration (x402 / USDC, with Stripe fiat settlement)</li>
+                        <li>AWS edge infrastructure: CloudFront and WAF Bot Control configuration</li>
+                        <li>AI-ready content transformation with Amazon Bedrock</li>
+                        <li>Content-as-API and licensing aligned with the IAB Content Monetization Protocol</li>
+                        <li>Revenue analytics, traffic monitoring, and cloud cost optimization</li>
+                    </ul>
+                </article>
+
+                <article class="content-card">
+                    <h2>Engagements &amp; Pricing</h2>
+                    <p>CTS offers this service in four stages. Start with the assessment to find out whether your
+                        content and traffic can support monetization, prove it with a proof of concept, then move to
+                        a production implementation and an ongoing managed service.</p>
+                    <ul>
+                        <li><strong>AI Monetization Readiness Assessment — $499, one-time:</strong> website
+                            assessment, AI traffic analysis, monetization opportunities, AWS architecture
+                            recommendations, and preliminary ROI estimates.</li>
+                        <li><strong>Proof of Concept — $2,500–$5,000, one-time:</strong> CloudFront and WAF Bot
+                            Control configuration, crawler identification, test payment integration, and
+                            reporting.</li>
+                        <li><strong>Enterprise Implementation — $7,500–$25,000+, project-based:</strong> production
+                            architecture, payment integration, content transformation, security controls, monitoring,
+                            and documentation.</li>
+                        <li><strong>Managed Monetization Service — $500–$2,500/month, recurring:</strong> continuous
+                            monitoring, security management, revenue reporting, infrastructure optimization, and
+                            ongoing support.</li>
+                    </ul>
+                    <p>The exact scope of the proof of concept, implementation, and managed service is agreed with
+                        you before work starts, based on your content, traffic, and requirements.</p>
+                </article>
+
+                <article class="content-card">
+                    <h2>AI Content Revenue Estimator</h2>
+                    <p>Estimate what monetized AI traffic could be worth for your content. Enter your monthly AI
+                        requests, the price per paid request, the share of requests that result in payment, and your
+                        estimated monthly operating costs.</p>
+                    <div class="calc-field">
+                        <label for="calc-requests">Monthly AI content requests</label>
+                        <input id="calc-requests" type="number" min="0" step="1000" value="100000">
+                    </div>
+                    <div class="calc-field">
+                        <label for="calc-price">Price per paid request ($)</label>
+                        <input id="calc-price" type="number" min="0" step="0.01" value="0.01">
+                    </div>
+                    <div class="calc-field">
+                        <label for="calc-pct">Percentage of requests resulting in payment (%)</label>
+                        <input id="calc-pct" type="number" min="0" max="100" step="1" value="25">
+                    </div>
+                    <div class="calc-field">
+                        <label for="calc-costs">Estimated monthly operating costs ($)</label>
+                        <input id="calc-costs" type="number" min="0" step="10" value="100">
+                    </div>
+                    <div class="calc-results">
+                        <div class="calc-result">
+                            <div class="calc-label">Monthly gross revenue</div>
+                            <div class="calc-value" id="calc-gross-mo">$250.00</div>
+                        </div>
+                        <div class="calc-result">
+                            <div class="calc-label">Annual gross revenue</div>
+                            <div class="calc-value" id="calc-gross-yr">$3,000.00</div>
+                        </div>
+                        <div class="calc-result">
+                            <div class="calc-label">Monthly operating surplus</div>
+                            <div class="calc-value" id="calc-surplus-mo">$150.00</div>
+                        </div>
+                        <div class="calc-result">
+                            <div class="calc-label">Annual operating surplus</div>
+                            <div class="calc-value" id="calc-surplus-yr">$1,800.00</div>
+                        </div>
+                    </div>
+                    <p class="calc-note">Illustrative estimates only. AI crawler operators must actually agree to
+                        pay. Taxes, additional transaction fees, and implementation expenses are excluded.</p>
+                </article>
+
+                <article class="content-card">
+                    <h2>Process</h2>
+                    <p>CTS typically starts with the readiness assessment: we review your website and content,
+                        analyze your AI traffic, and identify where monetization is realistic — including whether
+                        agents in your space are likely to pay. If the assessment supports it, we build a proof of
+                        concept on your edge infrastructure: crawler detection, a test payment flow, and reporting,
+                        so you can see it working before committing to production.</p>
+                    <p>From there, we implement the production architecture — payment integration, content
+                        transformation, security controls, and monitoring — and, if you want it, run the service month
+                        to month under the managed service, with revenue reporting and ongoing optimization.</p>
+                </article>
+
+                <article class="content-card">
+                    <h2>Common Use Cases</h2>
+                    <ul>
+                        <li>News and media — articles and exclusive reporting</li>
+                        <li>Educational institutions — research and learning materials</li>
+                        <li>Financial research firms — market intelligence and analysis</li>
+                        <li>Real estate platforms — property data and market reports</li>
+                        <li>Technical documentation providers — guides and knowledge bases</li>
+                        <li>Legal information providers — proprietary legal research</li>
+                        <li>Travel and tourism — destination guides and travel data</li>
+                        <li>E-commerce platforms — proprietary product intelligence</li>
+                        <li>Independent content creators — premium digital content</li>
+                        <li>Enterprise data providers — specialized datasets and APIs</li>
+                    </ul>
+                </article>
+
+                <article class="content-card">
+                    <h2>FAQ</h2>
+                    <div class="faq-item">
+                        <h3>How does AI edge monetization work?</h3>
+                        <p>Amazon CloudFront and AWS WAF Bot Control identify AI crawlers at the edge. Human
+                            visitors continue to access your content free. AI agents are presented with a per-request
+                            price and, if they choose to pay, settle through the x402 protocol before the content is
+                            served.</p>
+                    </div>
+                    <div class="faq-item" style="margin-top: 12px;">
+                        <h3>Do human visitors still get free access?</h3>
+                        <p>Yes. The access rules apply only to identified AI crawlers and agents. Human visitors
+                            pass through the edge free, exactly as before, with no change to their experience.</p>
+                    </div>
+                    <div class="faq-item" style="margin-top: 12px;">
+                        <h3>How are AI agents charged?</h3>
+                        <p>When an identified agent requests content, the edge returns an HTTP 402 payment-required
+                            response with the price. The agent authorizes payment using its wallet — settled in USDC
+                            or as fiat through Stripe — and resubmits the request with proof of payment. Agents that
+                            decline to pay do not receive the content, so revenue depends on agents choosing to pay
+                            for access.</p>
+                    </div>
+                    <div class="faq-item" style="margin-top: 12px;">
+                        <h3>Who is this service for?</h3>
+                        <p>Any organization that owns valuable, proprietary digital content: publishers and news
+                            media, educational institutions, financial research firms, real estate platforms,
+                            technical documentation and legal information providers, travel and e-commerce businesses,
+                            independent creators, and enterprise data providers.</p>
+                    </div>
+                    <div class="faq-item" style="margin-top: 12px;">
+                        <h3>What does the readiness assessment cover?</h3>
+                        <p>The $499 assessment reviews your website and content, analyzes your AI traffic,
+                            identifies monetization opportunities, recommends the AWS architecture, and provides
+                            preliminary ROI estimates. It tells you whether monetization is realistic for your content
+                            before you invest in an implementation.</p>
+                    </div>
+                </article>
+            </div>
+
+            <aside class="content-col">
+                <div class="info-card">
+                    <h3>Key Benefits</h3>
+                    <ul>
+                        <li>Content protected from unauthorized AI consumption</li>
+                        <li>Agent traffic turned into potential revenue</li>
+                        <li>Human visitors unaffected and free</li>
+                        <li>Pay-per-access, automated at the edge</li>
+                        <li>Traffic and revenue monitoring</li>
+                        <li>Cloud infrastructure optimized alongside</li>
+                    </ul>
+                </div>
+                <div class="info-card">
+                    <h3>Related Services</h3>
+                    <div class="service-links">
+                        <a href="../cloud-cost-optimization/">Cloud Cost Optimization</a>
+                        <a href="../ai-superagents/">AI SuperAgents for Business</a>
+                        <a href="../cloud-infrastructure-consulting/">Cloud Infrastructure Consulting</a>
+                    </div>
+                </div>
+                <div class="cta-box">
+                    <h3>Request an AI Monetization Readiness Assessment</h3>
+                    <p>Discuss your content, your AI traffic, and whether monetizing AI access makes sense for your
+                        business.</p>
+                    <a class="btn btn-gold" href="../index.html#contact">Request a Consultation</a>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "name": "AI Edge Monetization & Content Protection",
+    "provider": {
+      "@type": "Organization",
+      "name": "Celestial Technical Solutions",
+      "url": "https://celestechsolutions.com"
+    },
+    "description": "AI edge monetization and content protection: detect AI crawlers at the edge, charge agents per request, and keep human access free — built on AWS CloudFront and WAF Bot Control.",
+    "areaServed": ["US", "Jacksonville, FL"],
+    "serviceType": "AI Edge Monetization & Content Protection",
+    "category": "Technology Consulting",
+    "hasOfferCatalog": {
+      "@type": "OfferCatalog",
+      "name": "AI Edge Monetization Engagements",
+      "itemListElement": [
+        { "@type": "Offer", "name": "AI Monetization Readiness Assessment", "price": "499", "priceCurrency": "USD", "description": "One-time engagement: website assessment, AI traffic analysis, monetization opportunities, AWS architecture recommendations, and preliminary ROI estimates." },
+        { "@type": "Offer", "name": "Proof of Concept", "priceSpecification": { "@type": "UnitPriceSpecification", "priceCurrency": "USD", "minPrice": "2500", "maxPrice": "5000" }, "description": "One-time implementation: CloudFront and WAF Bot Control configuration, crawler identification, test payment integration, and reporting." },
+        { "@type": "Offer", "name": "Enterprise Implementation", "priceSpecification": { "@type": "UnitPriceSpecification", "priceCurrency": "USD", "minPrice": "7500", "maxPrice": "25000" }, "description": "Project-based engagement: production architecture, payment integration, content transformation, security controls, monitoring, and documentation." },
+        { "@type": "Offer", "name": "Managed Monetization Service", "priceSpecification": { "@type": "UnitPriceSpecification", "priceCurrency": "USD", "minPrice": "500", "maxPrice": "2500", "billingDuration": "P1M" }, "description": "Recurring service: continuous monitoring, security management, revenue reporting, infrastructure optimization, and ongoing support." }
+      ]
+    }
+  }
+  </script>
+    <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "How does AI edge monetization work?", "acceptedAnswer": { "@type": "Answer", "text": "Amazon CloudFront and AWS WAF Bot Control identify AI crawlers at the edge. Human visitors continue to access your content free. AI agents are presented with a per-request price and, if they choose to pay, settle through the x402 protocol before the content is served." } },
+      { "@type": "Question", "name": "Do human visitors still get free access?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The access rules apply only to identified AI crawlers and agents. Human visitors pass through the edge free, exactly as before, with no change to their experience." } },
+      { "@type": "Question", "name": "How are AI agents charged?", "acceptedAnswer": { "@type": "Answer", "text": "When an identified agent requests content, the edge returns an HTTP 402 payment-required response with the price. The agent authorizes payment using its wallet — settled in USDC or as fiat through Stripe — and resubmits the request with proof of payment. Agents that decline to pay do not receive the content, so revenue depends on agents choosing to pay for access." } },
+      { "@type": "Question", "name": "Who is this service for?", "acceptedAnswer": { "@type": "Answer", "text": "Any organization that owns valuable, proprietary digital content: publishers and news media, educational institutions, financial research firms, real estate platforms, technical documentation and legal information providers, travel and e-commerce businesses, independent creators, and enterprise data providers." } },
+      { "@type": "Question", "name": "What does the readiness assessment cover?", "acceptedAnswer": { "@type": "Answer", "text": "The $499 assessment reviews your website and content, analyzes your AI traffic, identifies monetization opportunities, recommends the AWS architecture, and provides preliminary ROI estimates. It tells you whether monetization is realistic for your content before you invest in an implementation." } }
+    ]
+  }
+  </script>
+    <script type="module" src="/celeste.js"></script>
+    <script>
+        (function () {
+            var requestsEl = document.getElementById('calc-requests');
+            var priceEl = document.getElementById('calc-price');
+            var pctEl = document.getElementById('calc-pct');
+            var costsEl = document.getElementById('calc-costs');
+            var grossMoEl = document.getElementById('calc-gross-mo');
+            var grossYrEl = document.getElementById('calc-gross-yr');
+            var surplusMoEl = document.getElementById('calc-surplus-mo');
+            var surplusYrEl = document.getElementById('calc-surplus-yr');
+            if (!requestsEl || !priceEl || !pctEl || !costsEl) return;
+            function num(el) {
+                var v = parseFloat(el.value);
+                return isNaN(v) || v < 0 ? 0 : v;
+            }
+            function money(v) {
+                return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            function update() {
+                var monthlyGross = num(requestsEl) * (num(pctEl) / 100) * num(priceEl);
+                var monthlySurplus = monthlyGross - num(costsEl);
+                grossMoEl.textContent = money(monthlyGross);
+                grossYrEl.textContent = money(monthlyGross * 12);
+                surplusMoEl.textContent = money(monthlySurplus);
+                surplusYrEl.textContent = money(monthlySurplus * 12);
+            }
+            [requestsEl, priceEl, pctEl, costsEl].forEach(function (el) {
+                el.addEventListener('input', update);
+            });
+            update();
+        })();
+    </script>
+</body>
+
+</html>
