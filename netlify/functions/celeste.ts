@@ -19,12 +19,14 @@ type NetlifyContext = {
 // Celeste runs on the Google Gemini API free tier — no paid subscription, so
 // an unpaid bill can never take the chatbot offline again. The key is a free
 // Google AI Studio key, stored server-side as GEMINI_API_KEY in Netlify.
-// Model is overridable with GEMINI_MODEL; gemini-2.5-flash is the default.
-// On the CTS project it has the best confirmed free-tier quota (5 req/min,
-// 20 req/day as of 2026-12-01); gemini-2.0-flash shows 0 quota there, so
-// it must not be the default. Check the AI Studio rate-limit page before
-// switching models — quotas are per project and can change.
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+// Model is overridable with GEMINI_MODEL; gemini-3.5-flash-lite is the default.
+// It has the best confirmed free-tier quota on the CTS project (15 req/min,
+// 500 req/day as of 2026-12-01). Do NOT use the 2.5 models: since 2026-09-18
+// Google serves them only to projects that used them before, so a new project
+// gets HTTP 404 on generateContent even though the rate-limit page still shows
+// quota for them. Check the AI Studio rate-limit page before switching models
+// — quotas are per project and can change.
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_PAGE_VALUE_LENGTH = 300;
 const MAX_HISTORY_TURNS = 12;
@@ -310,7 +312,12 @@ async function callGemini(
             signal
         }
     );
-    if (!response.ok) throw new Error(`Gemini request failed with status ${response.status}`);
+    if (!response.ok) {
+        // Gemini's error body names the problem (and often the replacement
+        // model), so keep it in the message where the handler logs it.
+        const detail = (await response.text().catch(() => '')).replace(/[\r\n]+/g, ' ').slice(0, 500);
+        throw new Error(`Gemini request failed with status ${response.status}${detail ? `: ${detail}` : ''}`);
+    }
     const data = await response.json() as {
         candidates?: Array<{
             content?: { parts?: Array<{ text?: string }> };
@@ -397,7 +404,8 @@ export default async (request: Request, context: NetlifyContext) => {
     } catch (error) {
         console.error('Celeste Gemini request failed.', {
             errorName: error instanceof Error ? error.name : 'UnknownError',
-            status: error instanceof Error ? error.message.match(/status (\d+)/)?.[1] : undefined
+            status: error instanceof Error ? error.message.match(/status (\d+)/)?.[1] : undefined,
+            detail: error instanceof Error ? error.message.match(/status \d+: (.*)/)?.[1] : undefined
         });
         return jsonResponse(502, { error: 'Celeste is offline right now. Please email cparham@celestechsolutions.com and we’ll respond today.' });
     } finally {
