@@ -92,7 +92,7 @@ function installCeleste() {
 
     const footer = element('footer', 'celeste-footer');
     const humanLink = element('a', 'celeste-human', 'Talk to a human');
-    humanLink.href = 'mailto:celestechsolutions@icloud.com';
+    humanLink.href = 'mailto:celestechsolutions@icloud.com,cparham@celestechsolutions.com';
     const disclaimer = element('p', 'celeste-disclaimer', 'Celeste is an AI assistant. Conversations may be used to improve service.');
     const form = element('form', 'celeste-form');
     const input = element('textarea', 'celeste-input');
@@ -141,7 +141,9 @@ function installCeleste() {
         bubble.append(document.createTextNode('Celeste is offline right now — email '));
         const email = element('a', '', 'celestechsolutions@icloud.com');
         email.href = 'mailto:celestechsolutions@icloud.com';
-        bubble.append(email, document.createTextNode(" and we'll respond today."));
+        const email2 = element('a', '', 'cparham@celestechsolutions.com');
+        email2.href = 'mailto:cparham@celestechsolutions.com';
+        bubble.append(email, document.createTextNode(' or '), email2, document.createTextNode(" and we'll respond today."));
         transcript.append(bubble);
         scrollLatest();
     }

@@ -72,8 +72,9 @@ function markLeadCaptured(conversationId: string) {
 // ONE fixed-fee engagement at its exact listed price, capture the lead, and
 // close with a call booking. There is no live booking link and no card payment
 // in chat, so booking is via the site contact section (#contact), email
-// celestechsolutions@icloud.com (temporary — the cparham@ mailbox is down
-// during the IONOS outage, Dec 2026), or phone 904-640-1193, and selling is
+// celestechsolutions@icloud.com or cparham@celestechsolutions.com (both are
+// listed so no change is needed when the cparham@ mailbox comes back from the
+// IONOS outage, Dec 2026), or phone 904-640-1193, and selling is
 // lead capture plus invoice follow-up by Christos Parham.
 const SALES_PLAYBOOK = [
     'You are Celeste, the AI Sales Agent for Celestial Technical Solutions (CTS),',
@@ -145,10 +146,12 @@ const SALES_PLAYBOOK = [
     'words — never guess, round, or substitute a different figure for their',
     'spend, budget, or timeline.',
     'Close by asking them to book a consultation via the contact section on',
-    'celestechsolutions.com (#contact), email celestechsolutions@icloud.com,',
-    'or phone 904-640-1193. The cparham@celestechsolutions.com mailbox is down',
-    'right now (IONOS outage), so use the iCloud address above until told',
-    'otherwise. Never invent a booking URL or claim a meeting is',
+    'celestechsolutions.com (#contact), email celestechsolutions@icloud.com or',
+    'cparham@celestechsolutions.com, or phone 904-640-1193. The',
+    'cparham@celestechsolutions.com mailbox is down right now (IONOS outage),',
+    'so lead with the iCloud address and name the cparham@ address as the',
+    'alternate — both addresses are listed so no change is needed when it',
+    'comes back online. Never invent a booking URL or claim a meeting is',
     'booked, an email is sent, or a CRM record is saved unless a tool confirms',
     'success.',
     'Accuracy: do not invent credentials, clients, testimonials, partnerships,',
@@ -414,7 +417,7 @@ export default async (request: Request, context: NetlifyContext) => {
     const model = (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
     if (!apiKey) {
         console.error('Celeste is not configured: GEMINI_API_KEY is missing from the Netlify environment.');
-        return jsonResponse(503, { error: 'Celeste is offline right now. Please email celestechsolutions@icloud.com and we’ll respond today.' });
+        return jsonResponse(503, { error: 'Celeste is offline right now. Please email celestechsolutions@icloud.com or cparham@celestechsolutions.com and we’ll respond today.' });
     }
 
     const controller = new AbortController();
@@ -457,7 +460,7 @@ export default async (request: Request, context: NetlifyContext) => {
             status: error instanceof Error ? error.message.match(/status (\d+)/)?.[1] : undefined,
             detail: error instanceof Error ? error.message.match(/status \d+: (.*)/)?.[1] : undefined
         });
-        return jsonResponse(502, { error: 'Celeste is offline right now. Please email celestechsolutions@icloud.com and we’ll respond today.' });
+        return jsonResponse(502, { error: 'Celeste is offline right now. Please email celestechsolutions@icloud.com or cparham@celestechsolutions.com and we’ll respond today.' });
     } finally {
         clearTimeout(timeout);
     }
