@@ -211,7 +211,12 @@ function installCeleste() {
                 conversationId,
                 pagePath: window.location.pathname,
                 pageTitle: document.title,
-                leadCaptured
+                leadCaptured,
+                // Gemini holds no server-side conversation, so the function
+                // needs the prior turns to qualify across messages. The
+                // just-sent message is the last item in `messages`; the
+                // function adds it itself, so send only the turns before it.
+                history: messages.slice(-13, -1)
             });
             conversationId = result.conversationId;
             leadCaptured = leadCaptured || result.leadCaptured === true;
@@ -292,3 +297,4 @@ if (window.self === window.top) {
         installCeleste();
     }
 }
+

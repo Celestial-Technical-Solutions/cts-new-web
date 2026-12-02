@@ -1,10 +1,10 @@
-export async function requestCelesteReply({ message, conversationId, pagePath, pageTitle, leadCaptured }) {
+export async function requestCelesteReply({ message, conversationId, pagePath, pageTitle, leadCaptured, history }) {
     let response;
     try {
         response = await fetch('/api/celeste', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message, conversationId, pagePath, pageTitle, leadCaptured: leadCaptured === true })
+            body: JSON.stringify({ message, conversationId, pagePath, pageTitle, leadCaptured: leadCaptured === true, history: Array.isArray(history) ? history : [] })
         });
     } catch {
         throw new Error('offline');
@@ -24,3 +24,4 @@ export async function requestCelesteReply({ message, conversationId, pagePath, p
         leadCaptured: result.leadCaptured === true
     };
 }
+

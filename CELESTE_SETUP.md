@@ -1,8 +1,12 @@
 # Celeste chat widget setup
 
 The floating chat widget on celestechsolutions.com posts to `/api/celeste`, a Netlify
-function (`netlify/functions/celeste.ts`) that proxies to the Base44 Superagents API.
+function (`netlify/functions/celeste.ts`) that calls the Google Gemini API (free tier).
 The API key stays server-side and is never exposed to the browser.
+
+Celeste used to run on the Base44 Superagents API. It was moved to Gemini on
+2026-12-01 after an unpaid Base44 bill took every Base44 agent offline: Gemini's
+free tier needs no paid subscription, so a bill can never take the chatbot down again.
 
 ## 1. Set the environment variable
 
@@ -10,35 +14,33 @@ Netlify, Site configuration, Environment variables:
 
 | Variable | Required | Value |
 | --- | --- | --- |
-| `BASE44_API_KEY` | Yes | Personal API key for a user with access to the Celeste agent. Copy it from the Celeste agent editor, Developer / API Docs panel. |
-| `BASE44_BASE_URL` | No | Defaults to `https://app.base44.com/api/agents/6a512bd87e7e4c489690fbb6`. Set it only to point at a different agent. |
-
-Workspace API keys are rejected by the Superagents API. Use a personal API key or a
-personal access token with full access.
+| `GEMINI_API_KEY` | Yes | Free Google AI Studio API key (create one at https://aistudio.google.com/apikey — no billing, no card). |
+| `GEMINI_MODEL` | No | Defaults to `gemini-2.0-flash` (free tier, ~1,500 requests/day). Set it only to use a different Gemini model. |
 
 Redeploy after saving. Until the key is present the widget shows
 "Celeste is offline right now" and the function logs
-`Celeste is not configured: BASE44_API_KEY is missing`.
+`Celeste is not configured: GEMINI_API_KEY is missing`.
 
-## 2. How the function talks to Base44
+## 2. How the function talks to Gemini
 
-Verified against the Base44 Superagents API reference:
-
-- `POST {base}/conversations` creates the conversation, or returns the existing one.
-  Response: `{ id, title, metadata, created_date, updated_date }`.
-- `POST {base}/conversations/{id}/messages` with body `{ "content": "..." }` returns
-  `{ id, role, content, metadata, file_urls, tool_calls }`.
-- Auth is `Authorization: Bearer <token>`.
+- `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`
+  with header `x-goog-api-key: <key>` and body `{ systemInstruction, contents,
+  generationConfig }`. The sales playbook goes in `systemInstruction`; the
+  conversation goes in `contents`.
+- Gemini holds no server-side conversation, so the widget sends its last 12 turns
+  (`history` in the request body, kept in sessionStorage) plus the current message,
+  and the function returns a fresh `conversationId` (generated server-side when the
+  widget has none) that is only used for the lead-dedupe map.
 
 Each visitor message is prefixed with a short website context line (page path and title)
 so the agent knows which page the question came from.
 
 ## 3. Timeouts
 
-The Base44 message endpoint keeps the request open while the agent works, which can take
-longer than a Netlify synchronous function allows (10 seconds on most plans). If replies
-time out, either keep the Celeste agent's instructions tight so turns stay short, or move
-the function to a plan and runtime that allows a longer execution limit.
+The Gemini endpoint usually answers in a few seconds, well inside the Netlify
+synchronous function limit (10 seconds on most plans). If replies time out, either
+keep the playbook tight so turns stay short, or move the function to a plan and
+runtime that allows a longer execution limit.
 
 ## 4. Limits in the function
 
@@ -49,7 +51,7 @@ the function to a plan and runtime that allows a longer execution limit.
 ## 5. Sales v1
 
 Celeste is the CTS sales agent, not just a chat assistant. On every turn the
-function sends the Base44 agent a short sales playbook with the visitor
+function sends Gemini a short sales playbook as the system instruction with the visitor
 message: qualify in at most 2-3 questions (primary problem, cloud provider
 and approximate monthly spend if relevant, urgency / timeline), recommend
 ONE specific engagement at its exact listed price, ask for full name,
@@ -65,7 +67,7 @@ a hidden lead block, which the visitor never sees:
 
 `<!-- LEAD {"fullName":"...","company":"...","businessEmail":"...","phone":"...","primaryProblem":"...","urgency":"...","cloudProvider":"...","approximateCloudSpend":"...","desiredOutcome":"...","serviceInterest":"...","qualificationStatus":"qualified|unqualified|unknown"} -->`
 
-The function parses that block out of the Base44 reply, strips it, and
+The function parses that block out of the Gemini reply, strips it, and
 submits it server-side to the hidden Netlify Form `celeste-lead` in
 `index.html` (POST urlencoded to `https://celestechsolutions.com/` with
 `form-name=celeste-lead` and all fields above, plus
@@ -93,3 +95,4 @@ cparham@celestechsolutions.com, or phone 904-640-1193, and selling is lead
 capture plus invoice follow-up by Christos. The widget quick replies are
 `Cloud Cost Optimization`, `Infrastructure Quick Scan ($1,500)`, and
 `Book a consultation`, which sends a message asking how to book a call.
+
