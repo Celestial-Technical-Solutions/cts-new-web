@@ -180,6 +180,62 @@
             margin: 0 0 8px;
         }
 
+        .calc-field {
+            margin-bottom: 14px;
+        }
+
+        .calc-field label {
+            display: block;
+            font-size: .92rem;
+            color: #d9d3b3;
+            margin-bottom: 6px;
+        }
+
+        .calc-field input {
+            width: 100%;
+            box-sizing: border-box;
+            background: #1f1f1f;
+            border: 1px solid #3a3a3a;
+            border-radius: 6px;
+            color: #f5f1d7;
+            font-size: 1rem;
+            padding: 10px 12px;
+        }
+
+        .calc-results {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .calc-result {
+            background: #1f1f1f;
+            border: 1px solid #2f2f2f;
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        .calc-result .calc-label {
+            font-size: .82rem;
+            color: #d8c690;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        .calc-result .calc-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fff;
+            margin-top: 4px;
+        }
+
+        .calc-note {
+            font-size: .88rem;
+            color: #b8b294;
+            margin-top: 14px;
+        }
+
         @media (max-width: 860px) {
             .service-grid {
                 grid-template-columns: 1fr;
@@ -294,6 +350,49 @@
                     </ul>
                     <p>The exact scope of the proof of concept, implementation, and managed service is agreed with
                         you before work starts, based on your content, traffic, and requirements.</p>
+                </article>
+
+                <article class="content-card">
+                    <h2>AI Content Revenue Estimator</h2>
+                    <p>Estimate what monetized AI traffic could be worth for your content. Enter your monthly AI
+                        requests, the price per paid request, the share of requests that result in payment, and your
+                        estimated monthly operating costs.</p>
+                    <div class="calc-field">
+                        <label for="calc-requests">Monthly AI content requests</label>
+                        <input id="calc-requests" type="number" min="0" step="1000" value="100000">
+                    </div>
+                    <div class="calc-field">
+                        <label for="calc-price">Price per paid request ($)</label>
+                        <input id="calc-price" type="number" min="0" step="0.01" value="0.01">
+                    </div>
+                    <div class="calc-field">
+                        <label for="calc-pct">Percentage of requests resulting in payment (%)</label>
+                        <input id="calc-pct" type="number" min="0" max="100" step="1" value="25">
+                    </div>
+                    <div class="calc-field">
+                        <label for="calc-costs">Estimated monthly operating costs ($)</label>
+                        <input id="calc-costs" type="number" min="0" step="10" value="100">
+                    </div>
+                    <div class="calc-results">
+                        <div class="calc-result">
+                            <div class="calc-label">Monthly gross revenue</div>
+                            <div class="calc-value" id="calc-gross-mo">$250.00</div>
+                        </div>
+                        <div class="calc-result">
+                            <div class="calc-label">Annual gross revenue</div>
+                            <div class="calc-value" id="calc-gross-yr">$3,000.00</div>
+                        </div>
+                        <div class="calc-result">
+                            <div class="calc-label">Monthly operating surplus</div>
+                            <div class="calc-value" id="calc-surplus-mo">$150.00</div>
+                        </div>
+                        <div class="calc-result">
+                            <div class="calc-label">Annual operating surplus</div>
+                            <div class="calc-value" id="calc-surplus-yr">$1,800.00</div>
+                        </div>
+                    </div>
+                    <p class="calc-note">Illustrative estimates only. AI crawler operators must actually agree to
+                        pay. Taxes, additional transaction fees, and implementation expenses are excluded.</p>
                 </article>
 
                 <article class="content-card">
@@ -433,6 +532,38 @@
   }
   </script>
     <script type="module" src="/celeste.js"></script>
+    <script>
+        (function () {
+            var requestsEl = document.getElementById('calc-requests');
+            var priceEl = document.getElementById('calc-price');
+            var pctEl = document.getElementById('calc-pct');
+            var costsEl = document.getElementById('calc-costs');
+            var grossMoEl = document.getElementById('calc-gross-mo');
+            var grossYrEl = document.getElementById('calc-gross-yr');
+            var surplusMoEl = document.getElementById('calc-surplus-mo');
+            var surplusYrEl = document.getElementById('calc-surplus-yr');
+            if (!requestsEl || !priceEl || !pctEl || !costsEl) return;
+            function num(el) {
+                var v = parseFloat(el.value);
+                return isNaN(v) || v < 0 ? 0 : v;
+            }
+            function money(v) {
+                return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            function update() {
+                var monthlyGross = num(requestsEl) * (num(pctEl) / 100) * num(priceEl);
+                var monthlySurplus = monthlyGross - num(costsEl);
+                grossMoEl.textContent = money(monthlyGross);
+                grossYrEl.textContent = money(monthlyGross * 12);
+                surplusMoEl.textContent = money(monthlySurplus);
+                surplusYrEl.textContent = money(monthlySurplus * 12);
+            }
+            [requestsEl, priceEl, pctEl, costsEl].forEach(function (el) {
+                el.addEventListener('input', update);
+            });
+            update();
+        })();
+    </script>
 </body>
 
 </html>
