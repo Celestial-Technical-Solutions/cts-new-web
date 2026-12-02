@@ -6,27 +6,28 @@ type CelesteRequest = {
     // Set by the widget once this conversation's lead has already been submitted,
     // so later turns in the same chat do not create duplicate form submissions.
     leadCaptured?: boolean;
-};
-
-type AgentResponseKind = 'conversation' | 'reply';
-
-type MappedAgentResponse = {
-    conversationId?: string;
-    reply?: string;
+    // Prior turns in this chat, sent by the widget (it keeps the transcript in
+    // sessionStorage). Gemini holds no server-side conversation, so the history
+    // is what lets it qualify across turns instead of seeing each message cold.
+    history?: Array<{ role: 'user' | 'assistant'; content: string }>;
 };
 
 type NetlifyContext = {
     ip?: string;
 };
 
-// Verified against the Base44 Superagents API reference:
-//   POST {base}/conversations            -> { id, title, metadata, created_date, updated_date }
-//   POST {base}/conversations/{id}/messages  body { content } -> { id, role, content, ... }
-// Auth is a personal API key or personal access token sent as "Authorization: Bearer <token>".
-// Workspace API keys are not accepted by these endpoints.
-const DEFAULT_BASE_URL = 'https://app.base44.com/api/agents/6a512bd87e7e4c489690fbb6';
+// Celeste runs on the Google Gemini API free tier — no paid subscription, so
+// an unpaid bill can never take the chatbot offline again. The key is a free
+// Google AI Studio key, stored server-side as GEMINI_API_KEY in Netlify.
+// Model is overridable with GEMINI_MODEL; gemini-2.5-flash is the default.
+// On the CTS project it has the best confirmed free-tier quota (5 req/min,
+// 20 req/day as of 2026-12-01); gemini-2.0-flash shows 0 quota there, so
+// it must not be the default. Check the AI Studio rate-limit page before
+// switching models — quotas are per project and can change.
+const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_PAGE_VALUE_LENGTH = 300;
+const MAX_HISTORY_TURNS = 12;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 const RATE_LIMIT = 20;
 const requestsByIp = new Map<string, number[]>();
@@ -64,11 +65,11 @@ function markLeadCaptured(conversationId: string) {
     }
 }
 
-// Sales v1 playbook, sent to the Base44 agent with every visitor message.
-// Celeste is the CTS sales agent: qualify briefly, recommend ONE fixed-fee
-// engagement at its exact listed price, capture the lead, and close with a
-// call booking. There is no live booking link and no card payment in chat, so
-// booking is via the site contact section (#contact), email
+// Sales v1 playbook, sent to Gemini as the system instruction with every
+// visitor message. Celeste is the CTS sales agent: qualify briefly, recommend
+// ONE fixed-fee engagement at its exact listed price, capture the lead, and
+// close with a call booking. There is no live booking link and no card payment
+// in chat, so booking is via the site contact section (#contact), email
 // cparham@celestechsolutions.com, or phone 904-640-1193, and selling is
 // lead capture plus invoice follow-up by Christos Parham.
 const SALES_PLAYBOOK = [
@@ -108,11 +109,11 @@ const SALES_PLAYBOOK = [
     'or phone 904-640-1193.',
     'When full name and business email are known, end your reply with a hidden',
     'lead block in exactly this format, with valid JSON and strings only:',
-    '<!-- LEAD {"fullName":"...","company":"...","businessEmail":"...","phone":"...",',
-    '"primaryProblem":"...","urgency":"...","cloudProvider":"...",',
-    '"approximateCloudSpend":"...","desiredOutcome":"...","serviceInterest":"...",',
-    '"qualificationStatus":"qualified|unqualified|unknown"} -->',
-    'Use "" for any field you do not know. Do not show the lead block to the visitor.'
+    '<!-- LEAD {\"fullName\":\"...\",\"company\":\"...\",\"businessEmail\":\"...\",\"phone\":\"...\",',
+    '\"primaryProblem\":\"...\",\"urgency\":\"...\",\"cloudProvider\":\"...\",',
+    '\"approximateCloudSpend\":\"...\",\"desiredOutcome\":\"...\",\"serviceInterest\":\"...\",',
+    '\"qualificationStatus\":\"qualified|unqualified|unknown\"} -->',
+    'Use \"\" for any field you do not know. Do not show the lead block to the visitor.'
 ].join('\n');
 
 type CelesteLead = {
@@ -252,47 +253,77 @@ function cleanPageValue(value: unknown) {
     return value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, MAX_PAGE_VALUE_LENGTH);
 }
 
-function mapAgentResponse(data: unknown, kind: AgentResponseKind): MappedAgentResponse {
-    if (!data || typeof data !== 'object') return {};
+type GeminiContent = {
+    role: 'user' | 'model';
+    parts: Array<{ text: string }>;
+};
 
-    const root = data as Record<string, unknown>;
-    const conversations = Array.isArray(data) ? data : Array.isArray(root.conversations) ? root.conversations : [];
-    const defaultConversation = conversations.find(value => {
-        if (!value || typeof value !== 'object') return false;
-        const record = value as Record<string, unknown>;
-        return record.is_default === true || record.isDefault === true || record.default === true;
-    });
-    const conversation = root.conversation && typeof root.conversation === 'object'
-        ? root.conversation as Record<string, unknown>
-        : defaultConversation && typeof defaultConversation === 'object'
-            ? defaultConversation as Record<string, unknown>
-            : conversations[0] && typeof conversations[0] === 'object'
-                ? conversations[0] as Record<string, unknown>
-                : root;
-    const conversationId = [conversation.id, conversation.conversation_id, conversation.conversationId]
-        .find(value => typeof value === 'string' && value.trim());
-
-    if (kind === 'conversation') {
-        return typeof conversationId === 'string' ? { conversationId } : {};
-    }
-
-    const message = root.message && typeof root.message === 'object'
-        ? root.message as Record<string, unknown>
-        : {};
-    const assistant = root.assistant && typeof root.assistant === 'object'
-        ? root.assistant as Record<string, unknown>
-        : {};
-    const content = [root.reply, root.content, root.text, root.output, message.content, message.text, assistant.content]
-        .find(value => typeof value === 'string' && value.trim());
-    return {
-        ...(typeof conversationId === 'string' ? { conversationId } : {}),
-        ...(typeof content === 'string' ? { reply: content.trim() } : {})
+// Build the Gemini contents array from the widget's prior turns plus the
+// current visitor message. Gemini needs roles to alternate starting with a
+// user turn, so same-role neighbours are merged defensively.
+function buildGeminiContents(
+    history: Array<{ role: 'user' | 'assistant'; content: string }>,
+    message: string,
+    pagePath: string,
+    pageTitle: string
+): GeminiContent[] {
+    const contents: GeminiContent[] = [];
+    const append = (role: 'user' | 'model', text: string) => {
+        const clean = text.trim();
+        if (!clean) return;
+        const last = contents[contents.length - 1];
+        if (last && last.role === role) {
+            last.parts[0].text += `\n${clean}`;
+            return;
+        }
+        contents.push({ role, parts: [{ text: clean }] });
     };
+    for (const turn of history.slice(-MAX_HISTORY_TURNS)) {
+        if (!turn || typeof turn.content !== 'string') continue;
+        append(turn.role === 'assistant' ? 'model' : 'user', turn.content.slice(0, MAX_MESSAGE_LENGTH));
+    }
+    append('user', `[Website context] page=${pagePath} title=${pageTitle}\n\n${message}`);
+    // Gemini rejects a conversation whose first turn is from the model.
+    if (contents.length && contents[0].role === 'model') contents.shift();
+    return contents;
 }
 
-async function readJson(response: Response) {
-    if (!response.ok) throw new Error(`Base44 request failed with status ${response.status}`);
-    return response.json() as Promise<unknown>;
+async function callGemini(
+    apiKey: string,
+    model: string,
+    contents: GeminiContent[],
+    signal: AbortSignal
+): Promise<string> {
+    const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+            method: 'POST',
+            headers: {
+                'x-goog-api-key': apiKey,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                systemInstruction: { parts: [{ text: SALES_PLAYBOOK }] },
+                contents,
+                generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
+            }),
+            signal
+        }
+    );
+    if (!response.ok) throw new Error(`Gemini request failed with status ${response.status}`);
+    const data = await response.json() as {
+        candidates?: Array<{
+            content?: { parts?: Array<{ text?: string }> };
+            finishReason?: string;
+        }>;
+    };
+    const candidate = Array.isArray(data?.candidates) ? data.candidates[0] : undefined;
+    const text = (candidate?.content?.parts || [])
+        .map(part => (typeof part?.text === 'string' ? part.text : ''))
+        .join('')
+        .trim();
+    if (!text) throw new Error('Gemini returned no assistant reply.');
+    return text;
 }
 
 export default async (request: Request, context: NetlifyContext) => {
@@ -315,16 +346,17 @@ export default async (request: Request, context: NetlifyContext) => {
     }
 
     const message = typeof body?.message === 'string' ? body.message.trim() : '';
-    const conversationId = typeof body?.conversationId === 'string' ? body.conversationId.trim() : '';
+    const suppliedConversationId = typeof body?.conversationId === 'string' ? body.conversationId.trim() : '';
     const leadCapturedByVisitor = body?.leadCaptured === true;
-    if (!message || message.length > MAX_MESSAGE_LENGTH || conversationId.length > 200) {
+    const history = Array.isArray(body?.history) ? body.history : [];
+    if (!message || message.length > MAX_MESSAGE_LENGTH || suppliedConversationId.length > 200) {
         return jsonResponse(400, { error: 'Please send a valid message.' });
     }
 
-    const apiKey = (process.env.BASE44_API_KEY || '').trim();
-    const baseUrl = (process.env.BASE44_BASE_URL || DEFAULT_BASE_URL).trim().replace(/\/+$/, '');
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    const model = (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
     if (!apiKey) {
-        console.error('Celeste is not configured: BASE44_API_KEY is missing from the Netlify environment.');
+        console.error('Celeste is not configured: GEMINI_API_KEY is missing from the Netlify environment.');
         return jsonResponse(503, { error: 'Celeste is offline right now. Please email cparham@celestechsolutions.com and we’ll respond today.' });
     }
 
@@ -332,45 +364,21 @@ export default async (request: Request, context: NetlifyContext) => {
     const timeout = setTimeout(() => controller.abort(), 60_000);
 
     try {
-        const headers = {
-            Authorization: `Bearer ${apiKey}`,
-            Accept: 'application/json',
-            'Content-Type': 'application/json'
-        };
-        let activeConversationId = conversationId;
-
-        if (!activeConversationId) {
-            // Documented as create-or-return: calling it again returns the same conversation,
-            // so there is no need to list conversations first (that endpoint also rejects API keys).
-            const createResponse = await fetch(`${baseUrl}/conversations`, {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({ metadata: { source: 'celestechsolutions.com' } }),
-                signal: controller.signal
-            });
-            activeConversationId = mapAgentResponse(await readJson(createResponse), 'conversation').conversationId || '';
-        }
-
-        if (!activeConversationId) throw new Error('Base44 did not return a conversation identifier.');
-
+        // Gemini holds no server-side conversation; the id is only used for
+        // the lead-dedupe map and is echoed back so the widget keeps one id
+        // for the whole chat. Generate one when the widget has none yet.
+        const activeConversationId = suppliedConversationId || crypto.randomUUID();
         const pagePath = cleanPageValue(body.pagePath) || '/';
         const pageTitle = cleanPageValue(body.pageTitle) || 'Celestial Technical Solutions';
-        const contextualMessage = `${SALES_PLAYBOOK}\n\n[Website context] page=${pagePath} title=${pageTitle} ref=[celestechsolutions.com](https://celestechsolutions.com)\n\n${message}`;
-        const messageResponse = await fetch(`${baseUrl}/conversations/${encodeURIComponent(activeConversationId)}/messages`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ content: contextualMessage }),
-            signal: controller.signal
-        });
-        const result = mapAgentResponse(await readJson(messageResponse), 'reply');
-        if (!result.reply) throw new Error('Base44 returned no assistant reply.');
+        const contents = buildGeminiContents(history, message, pagePath, pageTitle);
+        const reply = await callGemini(apiKey, model, contents, controller.signal);
 
         // Parse the hidden lead block, strip it so the visitor never sees it,
         // and submit the lead best-effort to the Netlify Form. A failed form
         // submission still returns the clean reply with 200.
-        const lead = parseLeadBlock(result.reply);
-        const cleanReply = stripLeadBlock(result.reply);
-        if (!cleanReply) throw new Error('Base44 returned no assistant reply.');
+        const lead = parseLeadBlock(reply);
+        const cleanReply = stripLeadBlock(reply);
+        if (!cleanReply) throw new Error('Gemini returned no assistant reply.');
         // Once this conversation's lead is captured, later turns only have the
         // lead block stripped. The flag comes back to the widget so it can stop
         // asking for resubmission.
@@ -387,7 +395,7 @@ export default async (request: Request, context: NetlifyContext) => {
 
         return jsonResponse(200, { conversationId: activeConversationId, reply: cleanReply, leadCaptured });
     } catch (error) {
-        console.error('Celeste Base44 request failed.', {
+        console.error('Celeste Gemini request failed.', {
             errorName: error instanceof Error ? error.name : 'UnknownError',
             status: error instanceof Error ? error.message.match(/status (\d+)/)?.[1] : undefined
         });
@@ -396,3 +404,4 @@ export default async (request: Request, context: NetlifyContext) => {
         clearTimeout(timeout);
     }
 };
+
