@@ -19,9 +19,12 @@ type NetlifyContext = {
 // Celeste runs on the Google Gemini API free tier — no paid subscription, so
 // an unpaid bill can never take the chatbot offline again. The key is a free
 // Google AI Studio key, stored server-side as GEMINI_API_KEY in Netlify.
-// Model is overridable with GEMINI_MODEL; gemini-2.0-flash is the default
-// (free tier, ~1,500 requests/day — far above this site's chat volume).
-const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash';
+// Model is overridable with GEMINI_MODEL; gemini-2.5-flash is the default.
+// On the CTS project it has the best confirmed free-tier quota (5 req/min,
+// 20 req/day as of 2026-12-01); gemini-2.0-flash shows 0 quota there, so
+// it must not be the default. Check the AI Studio rate-limit page before
+// switching models — quotas are per project and can change.
+const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_PAGE_VALUE_LENGTH = 300;
 const MAX_HISTORY_TURNS = 12;

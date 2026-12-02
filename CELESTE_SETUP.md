@@ -15,7 +15,7 @@ Netlify, Site configuration, Environment variables:
 | Variable | Required | Value |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Yes | Free Google AI Studio API key (create one at https://aistudio.google.com/apikey — no billing, no card). |
-| `GEMINI_MODEL` | No | Defaults to `gemini-2.0-flash` (free tier, ~1,500 requests/day). Set it only to use a different Gemini model. |
+| `GEMINI_MODEL` | No | Defaults to `gemini-2.5-flash` (free tier, 20 requests/day on the CTS project as of 2026-12-01). Set it only to use a different Gemini model — check the AI Studio rate-limit page for your project's current limits first. |
 
 Redeploy after saving. Until the key is present the widget shows
 "Celeste is offline right now" and the function logs
