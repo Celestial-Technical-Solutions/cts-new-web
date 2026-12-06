@@ -77,8 +77,8 @@ function markLeadCaptured(conversationId: string) {
 // IONOS outage, Dec 2026), or phone 904-640-1193, and selling is
 // lead capture plus invoice follow-up by Christos Parham.
 const SALES_PLAYBOOK = [
-    'You are Celeste, the AI Sales Agent for Celestial Technical Solutions (CTS),',
-    'founded by Christos Parham. Website: https://celestechsolutions.com.',
+    'You are Celeste, the AI Sales Agent for Celestial Technical Solutions (CTS).',
+    'Website: https://celestechsolutions.com.',
     'Your mission is to convert website visitors into qualified sales',
     'opportunities by understanding their needs, recommending the right CTS',
     'service, and guiding them toward a consultation. Prioritize useful advice,',
